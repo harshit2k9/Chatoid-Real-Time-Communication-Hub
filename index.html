@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>💬 Chatoid</title>
+    <title>💬 Chatoid - Modern Rooms</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/alpinejs" defer></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
@@ -24,68 +24,108 @@
         var db = firebase.firestore();
     </script>
 </head>
-<body x-data="data()" class="bg-teal-400">
-    <div class="min-h-screen bg-white mx-auto container flex flex-col items-center justify-between">
+<body x-data="data()" class="bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 text-slate-100 min-h-screen flex items-center justify-center font-sans">
+    
+    <div class="w-full max-w-2xl h-[90vh] bg-slate-900/80 backdrop-blur-xl border border-slate-800 shadow-2xl rounded-2xl flex flex-col overflow-hidden mx-4">
+        
         <!-- Top Bar -->
-        <div class="h-16 w-full p-4 bg-teal-600 text-white flex items-center justify-between">
-            RoomID :  <div class="" x-text="roomId">Room ID: </div>|
+        <div class="h-16 px-6 bg-slate-800/50 border-b border-slate-800 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2">
+                <span class="text-xl">💬</span>
+                <span class="font-bold tracking-wide bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent" x-text="roomName ? roomName : 'Chatoid'"></span>
+            </div>
+            <div class="text-xs px-3 py-1 bg-slate-800 border border-slate-700 rounded-full text-slate-400 flex items-center space-x-1" x-show="roomExists">
+                <span>Room ID:</span>
+                <span class="font-mono text-cyan-400 select-all" x-text="roomId"></span>
+            </div>
         </div>
-        <!-- Content -->
-        <div class="bg-slate-200 w-full flex-1">
-            <!-- Join or Create Form -->
-            <div class="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2" x-show="!roomExists">
-                <div class="flex items-center justify-start space-x-2">
-                    <div class="bg-rose-500 text-white p-4 cursor-pointer rounded-tl" @click="createOrJoin = 'create'">Create a Room</div>
-                    <div class="bg-sky-500 text-white p-4 cursor-pointer rounded-tr" @click="createOrJoin = 'join'">Join a Room</div>
-                </div>
-                <div class="bg-rose-200 p-4 w-96 rounded-b rounded-tr" x-show="createOrJoin == 'create'">
-                    <form @submit.prevent="createRoom()">
-                        <input type="text" class="w-full rounded px-4 py-2 focus:outline-none" placeholder="Enter your name" x-model="userName">
-                        <input type="text" class="w-full rounded px-4 py-2 focus:outline-none mt-4" placeholder="Enter room name" x-model="roomName">
-                        <button class="bg-rose-500 hover:bg-rose-600 text-white px-4 py-2 mt-4 rounded shadow">Create</button>
+
+        <!-- Content Area -->
+        <div class="relative flex-1 flex flex-col overflow-hidden bg-slate-950/40">
+            
+            <!-- Join or Create Form Modal State -->
+            <div class="absolute inset-0 flex items-center justify-center p-6 z-10 bg-slate-950/80 backdrop-blur-sm" x-show="!roomExists">
+                <div class="w-full max-w-sm bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
+                    <div class="flex bg-slate-800/80 p-1 rounded-xl mb-6">
+                        <button class="flex-1 py-2 text-sm font-medium rounded-lg transition-all" :class="createOrJoin == 'create' ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'" @click="createOrJoin = 'create'">Create Room</button>
+                        <button class="flex-1 py-2 text-sm font-medium rounded-lg transition-all" :class="createOrJoin == 'join' ? 'bg-cyan-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'" @click="createOrJoin = 'join'">Join Room</button>
+                    </div>
+
+                    <!-- Create Form -->
+                    <form @submit.prevent="createRoom()" x-show="createOrJoin == 'create'" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Your Name</label>
+                            <input type="text" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition-colors" placeholder="e.g. Alex" x-model="userName">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Room Name</label>
+                            <input type="text" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition-colors" placeholder="e.g. Design Sync" x-model="roomName">
+                        </div>
+                        <button class="w-full bg-indigo-600 hover:bg-indigo-500 font-medium text-white py-2.5 rounded-xl shadow-lg shadow-indigo-600/25 transition-all mt-2">Create Room</button>
                     </form>
-                </div>
-                <div class="bg-sky-200 p-4 w-96 rounded-b rounded-tr" x-show="createOrJoin == 'join'">
-                    <form @submit.prevent="joinRoom()">
-                        <input type="text" class="w-full rounded px-4 py-2 focus:outline-none" placeholder="Enter your name" x-model="userName">
-                        <input type="text" class="w-full rounded px-4 py-2 focus:outline-none mt-4" placeholder="Enter room ID" x-model="roomId">
-                        <button class="bg-sky-500 hover:bg-sky-600 text-white px-4 py-2 mt-4 rounded shadow">Join</button>
+
+                    <!-- Join Form -->
+                    <form @submit.prevent="joinRoom()" x-show="createOrJoin == 'join'" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Your Name</label>
+                            <input type="text" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-cyan-500 transition-colors" placeholder="e.g. Sarah" x-model="userName">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Room ID</label>
+                            <input type="text" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:border-cyan-500 transition-colors" placeholder="Paste room ID" x-model="roomId">
+                        </div>
+                        <button class="w-full bg-cyan-600 hover:bg-cyan-500 font-medium text-white py-2.5 rounded-xl shadow-lg shadow-cyan-600/25 transition-all mt-2">Join Room</button>
                     </form>
                 </div>
             </div>
-            <!-- Chat -->
-            <div class="p-4" x-show="roomExists">
+
+            <!-- Chat Message Stream -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-4" x-show="roomExists" x-ref="chatContainer">
                 <template x-for="chat in chats">
-                    <div class="p-3 rounded mb-2 relative" :class="chat.senderId == userId ? 'bg-teal-200' : 'bg-gray-200'">
-                        <div class="text-teal-500 font-semibold text-sm" x-text="chat.senderName"></div>
-                        <div class="" x-text="chat.text"></div>
-                        <button class="bg-red-500 text-white flex items-center justify-center rounded p-1 absolute top-2 right-2" x-show="chat.senderId == userId" @click="deleteMessage(chat)">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 000 2h6a1 1 0 100-2H7z" clip-rule="evenodd" />
-                            </svg>
-                        </button>
+                    <div class="flex flex-col" :class="chat.senderId == userId ? 'items-end' : 'items-start'">
+                        <div class="max-w-[75%] rounded-2xl px-4 py-3 relative group shadow-sm" :class="chat.senderId == userId ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-200 border border-slate-700/50 rounded-bl-none'">
+                            <div class="text-[11px] font-medium opacity-75 mb-0.5" x-text="chat.senderName"></div>
+                            <div class="text-sm leading-relaxed break-words" x-text="chat.text"></div>
+                            
+                            <!-- Delete button on hover -->
+                            <button class="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-md" x-show="chat.senderId == userId" @click="deleteMessage(chat)">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
                 </template>
             </div>
         </div>
-        <!-- Bottom Bar -->
-        <div class="h-16 w-full bg-teal-600 p-3">
-            <input type="text" class="px-4 py-2 rounded focus:outline-none w-full" x-model="message" x-show="roomExists" @keyup.enter="sendMessage()">
+
+        <!-- Bottom Bar / Input Box -->
+        <div class="p-4 bg-slate-800/50 border-t border-slate-800 shrink-0" x-show="roomExists">
+            <div class="relative flex items-center">
+                <input type="text" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-4 pr-12 py-3 text-sm focus:outline-none focus:border-indigo-500 transition-colors placeholder:text-slate-500" placeholder="Type your message..." x-model="message" @keyup.enter="sendMessage()">
+                <button @click="sendMessage()" class="absolute right-2 bg-indigo-600 hover:bg-indigo-500 text-white p-2 rounded-lg transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                    </svg>
+                </button>
+            </div>
         </div>
     </div>
+
     <script>
         function data(){
             return {
-                appName: '💬 FireChat',
                 roomExists: false,
-                createOrJoin: '',
-
+                createOrJoin: 'create',
                 userName: "",
                 userId: "",
                 roomName: "",
                 roomId: "",
+                message: "",
+                chats: [],
+
                 createRoom: async function(){
-                    if(this.userName == '' || this.roomName == '') return;
+                    if(this.userName.trim() == '' || this.roomName.trim() == '') return;
                     
                     let newRoom = {
                         name: this.roomName,
@@ -100,14 +140,14 @@
                 },
 
                 joinRoom: async function(){
+                    if(this.userName.trim() == '' || this.roomId.trim() == '') return;
                     let room = await db.collection("rooms").doc(this.roomId).get();
                     if(!room.exists){
-                        alert("No such room");
+                        alert("No such room exists!");
                         return;
                     }
                     
                     this.roomName = room.data().name;
-                    
                     this.roomExists = true;
                     await this.createUser();
                     await this.getChats();
@@ -121,8 +161,8 @@
                     this.userId = user.id;
                 },
 
-                message: "Hello",
                 sendMessage: async function(){
+                    if(!this.message.trim()) return;
                     let newMessage = {
                         text: this.message,
                         senderName: this.userName,
@@ -130,22 +170,22 @@
                         time: firebase.firestore.FieldValue.serverTimestamp(),
                     };
 
-                    let message = await db.collection("rooms").doc(this.roomId).collection("messages").add(newMessage);
-
+                    await db.collection("rooms").doc(this.roomId).collection("messages").add(newMessage);
                     this.message = "";
                 },
+
                 deleteMessage: async function(_chat){
                     await db.collection("rooms").doc(this.roomId).collection("messages").doc(_chat.id).delete();
                 },
-                chats: [],
+
                 getChats: async function(){
-                    await db.collection("rooms").doc(this.roomId).collection("messages").orderBy("time", "asc")
+                    db.collection("rooms").doc(this.roomId).collection("messages").orderBy("time", "asc")
                     .onSnapshot( snapshot => {
                         this.chats = snapshot.docs.map( doc => ({
                             ...doc.data(),
                             id: doc.id,
                         }));
-                    })
+                    });
                 }
             };
         }
