@@ -1,0 +1,16 @@
+# Local dependencies and build output
+node_modules/
+dist/
+.firebase/
+.wrangler/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*service-account*.json
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
