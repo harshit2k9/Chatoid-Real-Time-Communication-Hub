@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() { return request.auth != null; }
+    function isMember(roomId) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+    }
+
+    match /rooms/{roomId} {
+      allow read: if isSignedIn() && isMember(roomId);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['name','createdAt','createdBy'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if false;
+
+      match /members/{uid} {
+        allow read: if isSignedIn() && isMember(roomId);
+        allow create: if isSignedIn() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['name','joinedAt','lastSeen','online'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 40;
+        allow update: if isSignedIn() && uid == request.auth.uid
+          && request.resource.data.diff(resource.data).changedKeys().hasOnly(['lastSeen','online']);
+        allow delete: if false;
+      }
+
+      match /messages/{msgId} {
+        allow read: if isSignedIn() && isMember(roomId);
+        allow create: if isSignedIn() && isMember(roomId)
+          && request.resource.data.keys().hasOnly(['text','senderName','senderId','type','time','reactions','fileUrl'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() > 0
+          && request.resource.data.senderName.size() <= 40
+          && (request.resource.data.type == 'text' || request.resource.data.type == 'image')
+          && (request.resource.data.type == 'image' ? (request.resource.data.fileUrl is string) : (request.resource.data.text is string && request.resource.data.text.size() <= 2000));
+        allow update: if isSignedIn() && isMember(roomId)
+          && request.resource.data.diff(resource.data).changedKeys().hasOnly(['reactions']);
+        allow delete: if isSignedIn() && isMember(roomId) && resource.data.senderId == request.auth.uid;
+      }
+
+      match /typing/{uid} {
+        allow read: if isSignedIn() && isMember(roomId);
+        allow write: if isSignedIn() && isMember(roomId) && uid == request.auth.uid;
+      }
+    }
+  }
+}

@@ -36,14 +36,33 @@ Before exposing a real deployment:
 
 The Firebase project configuration is public by design for browser applications. Restrict the project with Firebase rules and API restrictions; do not mistake hiding the web API key for access control.
 
+## What is implemented now
+
+- Firebase Anonymous Authentication for a stable user identity.
+- Room membership documents under `rooms/{roomId}/members/{uid}`.
+- Presence count from member `lastSeen` heartbeats.
+- Typing indicator via `rooms/{roomId}/typing/{uid}`.
+- Message reactions (emoji) stored on the message document.
+- Image upload to Firebase Storage with a message of type `image`.
+- Message pagination with "Load older messages".
+- Client-side search over loaded messages.
+- Code split into `src/firebase.js` and `src/app.js`.
+- Restrictive `firestore.rules` and `storage.rules` plus `firebase.json`.
+- PWA manifest and service worker.
+
+## Firebase setup required before use
+
+1. In the Firebase console, enable Anonymous sign-in (Authentication -> Sign-in method).
+2. Deploy rules: `firebase deploy --only firestore:rules,storage`.
+3. (Optional) Deploy hosting: `firebase deploy --only hosting`.
+
 ## Suggested next engineering steps
 
-- Split the single page into separate UI, Firebase client and room-service modules.
-- Move to the modular Firebase Web SDK.
-- Add Firebase Auth and an explicit room-membership model.
-- Add message pagination and bounded real-time listeners.
-- Add automated tests for room access, membership and message ownership.
-- Add a deployment workflow and a documented Firebase rules test suite.
+- Move to the modular Firebase Web SDK (tree-shaken imports).
+- Add a Firebase rules test suite using the emulator.
+- Add automated browser smoke tests (Playwright) for create/join/send.
+- Add server-side validation with Cloud Functions for abuse control.
+- Add rate limits, abuse reporting and retention policy.
 
 ## License
 
